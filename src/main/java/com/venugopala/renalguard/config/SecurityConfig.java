@@ -19,6 +19,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/login", "/h2-console/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/dashboard", "/patients/**", "/assessments/**", "/api/v1/assessments/**").hasRole("DOCTOR")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
@@ -34,6 +35,7 @@ public class SecurityConfig {
     UserDetailsService userDetailsService(AppUserRepository users) {
         return username -> users.findByEmail(username)
                 .map(user -> new User(user.getEmail(), user.getPasswordHash(),
+                        user.isEnabled(), true, true, true,
                         java.util.List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))))
                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException("User not found"));
     }

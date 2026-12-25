@@ -1,87 +1,102 @@
-# RenalGuard - Java Spring Boot Edition
+# RenalGuard — Java Spring Boot MCA Project
 
-RenalGuard is an explainable academic clinical risk-screening prototype for chronic kidney disease, diabetes, and hypertension. This version is rebuilt as a **Java-first Spring Boot monolith** to demonstrate practical backend engineering skills for a Java developer role.
+RenalGuard is an academic clinical screening workflow prototype built to demonstrate Java and Spring engineering: layered services, role-based access control, JPA persistence, server-rendered screens, a REST endpoint, validation, auditability, and an explainable screening rules service.
 
-> Academic prototype only. It provides screening estimates, not medical diagnoses or treatment advice.
+> Academic prototype only. Risk values are educational estimates, not diagnoses or treatment guidance.
 
-## Why this is a Java developer portfolio project
+## Technology
 
-- Java 21 and Spring Boot 3 application structure
-- Spring MVC controllers with Thymeleaf server-rendered views
-- Versioned REST endpoint: `POST /api/v1/assessments`
-- Spring Security form login and BCrypt password hashing
-- Role-aware authorization for doctor and administrator roles
-- JPA/Hibernate entities, repositories, transactions, and relational mappings
-- Jakarta Bean Validation for assessment inputs
-- Layered design: `web -> service -> repository -> domain`
-- Deterministic, explainable domain risk engine, isolated behind a service for later replacement by a model-serving adapter
-- H2 local persistence in PostgreSQL compatibility mode
-- Unit tests for risk engine behaviour
+- Java 21 and Spring Boot 3.4.3
+- Spring MVC and Thymeleaf
+- Spring Security with role-based authorization and BCrypt
+- Spring Data JPA / Hibernate
+- H2 file database for local use (PostgreSQL-compatible mode)
+- Jakarta Bean Validation
+- JUnit 5 and Spring Boot Test dependencies
+
+## Role responsibilities
+
+| Doctor | Administrator |
+|---|---|
+| Create patient records | Create doctor accounts |
+| Enter clinical measurements and save screening assessments | Enable/disable doctor access |
+| Review patient history, estimates, risk category, and explanations | Review operational counts and recent audit activity |
+| Use the secured assessment API | No patient or clinical assessment access |
+
+The role boundary is enforced by Spring Security on the server. The landing page differs by role. Administrators cannot open the patient, assessment, or assessment API paths. Doctors cannot open `/admin/**`. Administrators cannot create administrator accounts through the UI.
+
+## Run locally on Windows
+
+Prerequisites: JDK 21 and Apache Maven. If Maven is not on `Path`, set the location in PowerShell for this window:
+
+```powershell
+$maven = 'C:\tools\apache-maven-3.10.3\apache-maven-3.10.3'
+& "$maven\bin\mvn.cmd" -version
+```
+
+From the extracted project folder:
+
+```powershell
+& "$maven\bin\mvn.cmd" spring-boot:run
+```
+
+Open [http://localhost:8080](http://localhost:8080). Keep the terminal open; press Ctrl+C there to stop the server.
+
+## Local demonstration accounts
+
+| Role | Email | Password | Landing page |
+|---|---|---|---|
+| Doctor | `doctor@renalguard.local` | `Doctor@123` | `/dashboard` |
+| Doctor | `doctor2@renalguard.local` | `Doctor2@12345` | `/dashboard` |
+| Doctor | `doctor3@renalguard.local` | `Doctor3@12345` | `/dashboard` |
+| Administrator | `admin@renalguard.local` | `Admin@123` | `/admin` |
+
+These seeded credentials are for local demonstration only. Do not use them in a shared or public deployment. Administrators can provision additional doctor accounts from the administration console.
+
+The app seeds three clearly synthetic patients: `DEMO-LOW-001`, `DEMO-MOD-001`, and `DEMO-HIGH-001`.
+
+## Important paths
+
+- Doctor dashboard: `/dashboard`
+- Patient records: `/patients`
+- New assessment: `/assessments/new`
+- Administration console: `/admin`
+- Assessment API: `POST /api/v1/assessments` (Doctor role required)
+- H2 console: `/h2-console` (local development only)
 
 ## Architecture
 
 ```text
-Browser
-  -> Spring MVC / Thymeleaf controllers
-  -> Service layer (transaction + domain rules)
-  -> Spring Data JPA repositories
-  -> H2 local database (PostgreSQL-ready configuration)
-
-REST consumers -> /api/v1/assessments -> same service layer
+Browser / REST client
+        -> Spring Security role checks
+        -> MVC controllers and request validation
+        -> Application services
+           -> explainable screening rules (clinical workflow)
+           -> account governance and audit (admin workflow)
+        -> Spring Data JPA repositories
+        -> H2 local database
 ```
 
-## Prerequisites
-
-Install:
-
-- JDK 21
-- Apache Maven 3.9 or later
-
-On Windows, after opening Command Prompt as a normal user, you can use:
-
-```cmd
-winget install EclipseAdoptium.Temurin.21.JDK
-winget install Apache.Maven
-```
-
-Close and reopen Command Prompt, then confirm:
-
-```cmd
-java -version
-mvn -version
-```
-
-## Run locally
-
-```cmd
-cd "C:\Users\venug\Documents\Codex\2026-10-17\c-users-venug-desktop-4-project\renalguard-java"
-mvn spring-boot:run
-```
-
-Open [http://localhost:8080](http://localhost:8080).
-
-Demo account:
+Project package layout:
 
 ```text
-Email: doctor@renalguard.local
-Password: Doctor@123
+src/main/java/com/venugopala/renalguard/
+  config/      security and synthetic demo data
+  domain/      JPA entities and risk value objects
+  repository/  Spring Data interfaces
+  service/     clinical, account, and audit operations
+  web/         MVC controllers, forms, and REST API
+src/main/resources/templates/  Thymeleaf views
+src/main/resources/static/     CSS
+src/test/                      service tests
+docs/POSTGRADUATE_PROJECT_DESIGN.md
 ```
 
-The application seeds three clearly labelled synthetic profiles:
+See `docs/POSTGRADUATE_PROJECT_DESIGN.md` for role rationale, route matrix, workflows, architecture, audit model, limitations, and viva explanation.
 
-- `DEMO-LOW-001` - stable low-risk example
-- `DEMO-MOD-001` - moderate-risk example
-- `DEMO-HIGH-001` - high-risk example
+## REST request example
 
-## Run tests
-
-```cmd
-mvn test
-```
-
-## REST API sample
-
-The API uses the same validation and service layer as the browser UI.
+The API is protected by Doctor authentication and uses the same validation and service logic as the browser assessment form.
 
 ```http
 POST /api/v1/assessments
@@ -110,6 +125,6 @@ Content-Type: application/json
 }
 ```
 
-## Production upgrade path
+## Academic and production limitations
 
-For deployment, replace the H2 datasource in `application.yml` with PostgreSQL environment variables, introduce Flyway migrations, move secrets out of source control, add audit logging, and expose the ML inference implementation through a secured internal adapter.
+The risk engine is a deterministic educational rules service, not a validated predictive model. The demo has a shared patient workspace for doctors and does not implement patient ownership or tenant isolation. Audit events improve accountability but are not tamper-proof. A production version would require validated clinical methods, clinical governance, PostgreSQL migrations, access and patient scoping, MFA, secure account invitation and password-rotation flows, immutable audit storage, encrypted transport, secret management, backups, and deployment-specific security review. Disable the H2 console outside local development.

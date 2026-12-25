@@ -16,10 +16,14 @@ public class DemoDataConfig {
     CommandLineRunner seedDemoData(AppUserRepository users, PatientRepository patients,
                                    PatientService patientService, PasswordEncoder encoder) {
         return args -> {
-            if (users.findByEmail("doctor@renalguard.local").isEmpty()) {
+            if (users.findByEmail("doctor@renalguard.local").isEmpty())
                 users.save(new AppUser("doctor@renalguard.local", encoder.encode("Doctor@123"), "Dr. Priya Sharma", UserRole.DOCTOR));
+            if (users.findByEmail("admin@renalguard.local").isEmpty())
                 users.save(new AppUser("admin@renalguard.local", encoder.encode("Admin@123"), "System Administrator", UserRole.ADMIN));
-            }
+            if (users.findByEmail("doctor2@renalguard.local").isEmpty())
+                users.save(new AppUser("doctor2@renalguard.local", encoder.encode("Doctor2@12345"), "Dr. Ananya Rao", UserRole.DOCTOR));
+            if (users.findByEmail("doctor3@renalguard.local").isEmpty())
+                users.save(new AppUser("doctor3@renalguard.local", encoder.encode("Doctor3@12345"), "Dr. Arjun Kumar", UserRole.DOCTOR));
             if (!patients.existsByPatientCode("DEMO-LOW-001")) {
                 Patient low = patients.save(new Patient("DEMO-LOW-001", "[SYNTHETIC] Kavya N. - Stable", LocalDate.of(1994, 4, 18), "Female", "9000000001"));
                 Patient moderate = patients.save(new Patient("DEMO-MOD-001", "[SYNTHETIC] Rohan P. - Moderate", LocalDate.of(1978, 11, 5), "Male", "9000000002"));

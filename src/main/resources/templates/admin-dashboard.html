@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administration | RenalGuard</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<nav class="nav"><a class="brand" th:href="@{/admin}">Renal<span>Guard</span></a><div class="links"><span class="role-pill">SYSTEM ADMINISTRATOR</span><form class="logout" th:action="@{/logout}" method="post"><button>Sign out</button></form></div></nav>
+<main class="container">
+  <div class="eyebrow">GOVERNANCE · ACCESS CONTROL · AUDIT</div><h1 class="page-title">Administration console</h1>
+  <p class="lead">Manage clinician access and review system activity. Clinical patient and assessment screens are reserved for doctor accounts.</p>
+  <div class="notice">Administrators manage access and accountability. They do not enter patient measurements or create clinical assessments.</div>
+  <div class="notice success" th:if="${success}" th:text="${success}"></div><div class="notice" th:if="${error}" th:text="${error}"></div>
+  <div class="kpis admin-kpis"><section class="kpi"><span>Doctor accounts</span><strong th:text="${doctorCount}">0</strong></section><section class="kpi"><span>Active clinicians</span><strong th:text="${activeDoctorCount}">0</strong></section><section class="kpi"><span>Assessments recorded</span><strong th:text="${assessmentCount}">0</strong></section><section class="kpi"><span>Audit events</span><strong th:text="${auditCount}">0</strong></section></div>
+  <section class="panel"><h2>Provision a doctor account</h2><p class="muted">New accounts receive the Doctor role only. Use a one-time password and share it privately.</p>
+    <form th:action="@{/admin/doctors}" th:object="${doctorForm}" method="post"><div class="form-grid">
+      <div class="field"><label>Doctor name</label><input th:field="*{fullName}" autocomplete="name" required><span class="error" th:errors="*{fullName}"></span></div>
+      <div class="field"><label>Work email</label><input th:field="*{email}" type="email" autocomplete="email" required><span class="error" th:errors="*{email}"></span></div>
+      <div class="field"><label>Temporary password (12+ characters)</label><input th:field="*{temporaryPassword}" type="password" minlength="12" autocomplete="new-password" required><span class="error" th:errors="*{temporaryPassword}"></span></div>
+    </div><div class="actions" style="margin-top:1rem"><button class="button">Create doctor account</button></div></form>
+  </section>
+  <section class="panel"><h2>Access roster</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Access action</th></tr></thead><tbody>
+    <tr th:each="u : ${users}"><td th:text="${u.fullName}"></td><td th:text="${u.email}"></td><td th:text="${u.role}"></td><td><span th:class="${u.enabled} ? 'status active' : 'status disabled'" th:text="${u.enabled} ? 'Active' : 'Disabled'"></span></td>
+      <td><form th:if="${u.role.name() == 'DOCTOR'}" th:action="@{/admin/doctors/{id}/status(id=${u.id})}" method="post"><input type="hidden" name="enabled" th:value="${!u.enabled}"><button class="text-button" th:text="${u.enabled} ? 'Disable access' : 'Enable access'"></button></form><span class="muted" th:if="${u.role.name() == 'ADMIN'}">Protected administrator</span></td></tr>
+  </tbody></table></div></section>
+  <section class="panel"><h2>Recent audit activity</h2><p class="muted">Events show who performed a sensitive action and when. Patient measurements are not copied into this log.</p><div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Reference</th></tr></thead><tbody>
+    <tr th:each="event : ${events}"><td th:text="${#temporals.format(event.occurredAt, 'dd MMM yyyy HH:mm')}"></td><td th:text="${event.actorEmail}"></td><td th:text="${event.action}"></td><td th:text="${event.target}"></td><td th:text="${event.details}"></td></tr><tr th:if="${#lists.isEmpty(events)}"><td colspan="5">No recorded activity yet.</td></tr>
+  </tbody></table></div></section>
+</main></body></html>

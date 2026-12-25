@@ -15,6 +15,8 @@ public class AppUser {
     private String fullName;
     @Enumerated(EnumType.STRING) @Column(nullable = false)
     private UserRole role;
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
 
     protected AppUser() { }
     public AppUser(String email, String passwordHash, String fullName, UserRole role) {
@@ -25,4 +27,6 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getFullName() { return fullName; }
     public UserRole getRole() { return role; }
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
 }
